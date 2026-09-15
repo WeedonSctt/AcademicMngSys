@@ -107,46 +107,45 @@ public class Main {
     }
 
     public static void saveMenu() {
-        while(true) {
-            System.out.print("\n\n");
-            System.out.print("                      S A V E   M E N U");
-            System.out.print("\n\n");
-            System.out.println("                    <Choose an option>");
+        System.out.print("\n\n");
+        System.out.print("                      S A V E   M E N U");
+        System.out.print("\n\n");
+        System.out.println("                    <Choose an option>");
 
-            System.out.println("1. Save (default)");
-            System.out.println("2. Export to JSON");
-            System.out.println("3. Export to XML");
-            System.out.println("4. Export to CSV");
-            System.out.println("5. Back");
+        System.out.println("1. Save (default)");
+        System.out.println("2. Export to JSON");
+        System.out.println("3. Export to XML");
+        System.out.println("4. Export to CSV");
+        System.out.println("5. Back");
 
-            int option = inputHelper.inputInteger(sc, "> ", true);
+        int option = inputHelper.inputInteger(sc, "> ", true);
 
-            switch (option) {
-                case 1: {
-                    save(new CsvStudentSerializer(), new CsvTeacherSerializer(), new CsvCourseSerializer(), new CsvRegistrationSerializer());
-                    break;
-                } case 2: {
-                    System.out.println("Exporting to JSON...");
-                    export("json");
-                    break;
-                } case 3: {
-                    System.out.println("Exporting to XML...");
-                    export("xml");
-                    break;
-                } case 4: {
-                    System.out.println("Exporting to CSV...");
-                    export("csv");
-                    break;
-                } case 5: {
-                    return;
-                } default: {
-                    save(new CsvStudentSerializer(), new CsvTeacherSerializer(), new CsvCourseSerializer(), new CsvRegistrationSerializer());
-                    break;
-                }
+        switch (option) {
+            case 1: {
+                save(new CsvStudentSerializer(), new CsvTeacherSerializer(), new CsvCourseSerializer(), new CsvRegistrationSerializer());
+                break;
+            } case 2: {
+                System.out.println("Exporting to JSON...");
+                export("json");
+                break;
+            } case 3: {
+                System.out.println("Exporting to XML...");
+                export("xml");
+                break;
+            } case 4: {
+                System.out.println("Exporting to CSV...");
+                export("csv");
+                break;
+            } case 5: {
+                return;
+            } default: {
+                save(new CsvStudentSerializer(), new CsvTeacherSerializer(), new CsvCourseSerializer(), new CsvRegistrationSerializer());
+                break;
             }
 
-            UiHelper.pressToContinue(sc);
         }
+        
+        UiHelper.pressToContinue(sc);
     }
 
     public static void export(String format) {
