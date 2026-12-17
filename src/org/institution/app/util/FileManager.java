@@ -13,13 +13,15 @@ public class FileManager {
     public FileManager() {}
 
     public Enum.Error writeToFile(String path, String data) throws IOException {
-        File f = new File("data/" + path);
+        File file = new File("data/" + path);
+        File filePath = new File("data/" + getFilePath(path));
 
-        if (!f.exists()) {
-            f.createNewFile();
+        if (!file.exists()) {
+            if (!filePath.exists()) filePath.mkdirs();
+            file.createNewFile();
         }
 
-        try (FileWriter writer = new FileWriter(f)) {
+        try (FileWriter writer = new FileWriter(file)) {
             writer.write(data);
             writer.close();
         } catch (IOException e) {
@@ -60,6 +62,30 @@ public class FileManager {
         reader.close();
         return array;
 
+    }
+
+    private static String getFilePath(String path) {
+        String filePath = "";
+        int dash = 0;
+
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+
+            if (c == '/') {
+                dash = i;
+                continue;
+            }
+
+            if (c == '.') {
+                for (int a = 0; a < dash; a++) {
+                    filePath += path.charAt(a);
+                }
+
+                break;
+            }
+        }
+
+        return filePath;
     }
 
 }
