@@ -49,7 +49,7 @@ public class CsvRegistrationRepository implements RegistrationRepository {
 
     @Override
     public void deleteRegistrations(ArrayList<Registration> regs) {
-        for (int i = regs.size()-1; i > 0; i--) {
+        for (int i = regs.size()-1; i >= 0; i--) {
             Registration r = regs.get(i);
 
             registrations.remove(r);
