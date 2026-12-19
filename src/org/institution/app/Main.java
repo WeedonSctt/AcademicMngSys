@@ -100,7 +100,14 @@ public class Main {
                 !courseService.save(courseExporter) |
                 !teacherService.save(teacherExporter) |
                 !registrationService.save(registrationExport)) {
-            System.out.println("ERROR: Something went wrong while saving data.");
+            
+                    System.out.println("ERROR: Something went wrong while saving data.");
+
+                    export("csv");
+
+                    System.out.println("APP: Couldn't save data");
+                    System.out.println("APP: A data export was saved to \"data/exported/csv/*.csv\"");
+
         } else {
             System.out.println("Data saved correctly!");
         }

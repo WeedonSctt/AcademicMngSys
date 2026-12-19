@@ -66,7 +66,7 @@ public class CsvCourseRepository implements CourseRepository {
         String data = serializer.export(courses);
 
         try {
-            writer.writeToFile("csv/courses.csv", data);
+            if (writer.writeToFile("csv/courses.csv", data) != null) return false;
         } catch (IOException e) {
             return false;
         }

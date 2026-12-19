@@ -229,7 +229,7 @@ public class RegistrationService {
         String extension = serializer.getExtension();
 
         try {
-            new FileManager().writeToFile("exported/" + extension + "/registrations." + extension, data);
+            if (new FileManager().writeToFile("exported/" + extension + "/registrations." + extension, data) != null) return false;
         } catch (IOException e) {
             return false;
         }

@@ -172,7 +172,7 @@ public class StudentService {
         String extension = serializer.getExtension();
 
         try {
-            new FileManager().writeToFile("exported/" + extension + "/students." + extension, data);
+            if (new FileManager().writeToFile("exported/" + extension + "/students." + extension, data) != null) return false;
         } catch (IOException e) {
             return false;
         }

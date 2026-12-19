@@ -125,7 +125,7 @@ public class TeacherService {
         String extension = serializer.getExtension();
 
         try {
-            new FileManager().writeToFile("exported/" + extension + "/teachers." + extension, data);
+            if (new FileManager().writeToFile("exported/" + extension + "/teachers." + extension, data) != null) return false;
         } catch (IOException e) {
             return false;
         }

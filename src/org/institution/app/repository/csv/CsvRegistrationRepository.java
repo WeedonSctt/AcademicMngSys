@@ -62,7 +62,7 @@ public class CsvRegistrationRepository implements RegistrationRepository {
         String data = serializer.export(registrations);
 
         try {
-            writer.writeToFile("csv/registrations.csv", data);
+            if (writer.writeToFile("csv/registrations.csv", data) != null) return false;
         } catch (IOException e) {
             return false;
         }

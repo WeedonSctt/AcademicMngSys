@@ -71,7 +71,7 @@ public class CsvStudentRepository implements StudentRepository {
         String data = serializer.export(students);
 
         try {
-            writer.writeToFile("csv/students.csv", data);
+            if (writer.writeToFile("csv/students.csv", data) != null) return false;
         } catch (IOException e) {
             return false;
         }

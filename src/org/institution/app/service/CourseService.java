@@ -159,7 +159,7 @@ public class CourseService {
         String extension = serializer.getExtension();
 
         try {
-            new FileManager().writeToFile("exported/" + extension + "/courses." + extension, data);
+            if (new FileManager().writeToFile("exported/" + extension + "/courses." + extension, data) != null) return false;
         } catch (IOException e) {
             return false;
         }
