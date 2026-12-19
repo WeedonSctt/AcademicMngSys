@@ -12,6 +12,7 @@ public class CsvTeacherRepository implements TeacherRepository {
     private ArrayList<Teacher> teachers = new ArrayList<>();
     private FileManager reader = new FileManager();
     private FileManager writer = new FileManager();
+    private static final int FIELDS = 4;
     
     int lastID;
 
@@ -76,23 +77,94 @@ public class CsvTeacherRepository implements TeacherRepository {
 
     @Override
     public boolean load() {
-        ArrayList<ArrayList<String>> teachersData; 
+        String rawData;
         
         try {
-            teachersData = reader.readFromFile("csv/teachers.csv");
+            rawData = reader.readFromFile("csv/teachers.csv");
         } catch (FileNotFoundException e) {
             return false;
         }
+        
+        char[] chars = rawData.toCharArray();
+        int commas = 0;
 
-        for (ArrayList<String> array : teachersData) {
-            teachers.add(new Teacher(
-                Integer.parseInt(array.get(0)),
-                array.get(1),
-                array.get(2),
-                array.get(3)
-            ));
+        boolean insideQuotes = false;
+        boolean completedField = false;
+        boolean completedRecord = false;
+        boolean previousCharEscapes = false;
+
+        ArrayList<String> teacherCsvRecord = new ArrayList<>();
+        StringBuilder teacherField = new StringBuilder();
+
+        for (int j = 0; j < chars.length; j++) {
+            
+            char c = chars[j];
+            
+            if (c == ',') {
+                if (!insideQuotes) {
+                    commas += 1;
+                    completedField = true;
+                } else {
+                    teacherField.append(',');
+                }
+            } else if (c == '\n' && commas == (FIELDS-1) && !insideQuotes) {
+                completedField = true;
+                completedRecord = true;
+            } else if (c == '\"') {
+                // last char of the array is '\"'
+                if (j == (chars.length-1)) {
+                    insideQuotes = false;
+                    completedField = true;
+                    completedRecord = true;
+                }
+
+                // escaped D quotes
+                else if (insideQuotes) {
+                    if (!previousCharEscapes) {
+                        // first escaping D
+                        if (chars[j+1] == '\"') {
+                            previousCharEscapes = true;
+                            teacherField.append('\"');
+                        }
+                        // ending field D quote
+                        else {
+                            insideQuotes = false;
+                        }
+                    }
+                    // second escaping D quote
+                    else {
+                        previousCharEscapes = false;
+                    }
+
+                }
+                // begining field D quote
+                else {
+                    insideQuotes = true;
+
+                }
+            } else {
+                if (commas == (FIELDS-1) && j == (chars.length-1)) {
+                    completedField = true;
+                    completedRecord = true;
+                }
+                teacherField.append(c);
+            }
+            
+            if (completedField) {
+                teacherCsvRecord.add(teacherField.toString());
+                teacherField.setLength(0);
+                completedField = false;
+            }
+
+            if (completedRecord) {
+                completedRecord = false;
+                parseTeacher(teacherCsvRecord);
+                teacherCsvRecord.clear();
+                commas = 0;
+            }
+    
         }
-
+        
         int lastID = 0;
         for (Teacher t : teachers) {
             int teacherID = t.getID();
@@ -105,6 +177,17 @@ public class CsvTeacherRepository implements TeacherRepository {
         this.lastID = lastID;
 
         return true;
+    }
+
+    private void parseTeacher(ArrayList<String> teacherData) {
+
+        teachers.add(new Teacher(
+            Integer.parseInt(teacherData.get(0)),
+            teacherData.get(1),
+            teacherData.get(2),
+            teacherData.get(3)
+        ));
+
     }
 
 }

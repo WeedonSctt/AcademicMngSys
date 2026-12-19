@@ -13,6 +13,7 @@ public class CsvStudentRepository implements StudentRepository {
     private FileManager reader = new FileManager();
     private FileManager writer = new FileManager();
     private int lastID;
+    private static final int FIELDS = 6;
 
     public CsvStudentRepository() {
         this.lastID = 0;
@@ -80,25 +81,94 @@ public class CsvStudentRepository implements StudentRepository {
 
     @Override
     public boolean load() {
-        ArrayList<ArrayList<String>> studentsData; 
+        String rawData;
         
         try {
-            studentsData = reader.readFromFile("csv/students.csv");
+            rawData = reader.readFromFile("csv/students.csv");
         } catch (FileNotFoundException e) {
             return false;
         }
+        
+        char[] chars = rawData.toCharArray();
+        int commas = 0;
 
-        for (ArrayList<String> array : studentsData) {
-            students.add(new Student(
-                Integer.parseInt(array.get(0)),
-                array.get(1),
-                Integer.parseInt(array.get(2)),
-                array.get(3),
-                Double.parseDouble(array.get(4)),
-                Boolean.parseBoolean(array.get(5))
-            ));
+        boolean insideQuotes = false;
+        boolean completedField = false;
+        boolean completedRecord = false;
+        boolean previousCharEscapes = false;
+
+        ArrayList<String> studentCsvRecord = new ArrayList<>();
+        StringBuilder studentField = new StringBuilder();
+
+        for (int j = 0; j < chars.length; j++) {
+            
+            char c = chars[j];
+            
+            if (c == ',') {
+                if (!insideQuotes) {
+                    commas += 1;
+                    completedField = true;
+                } else {
+                    studentField.append(',');
+                }
+            } else if (c == '\n' && commas == (FIELDS-1) && !insideQuotes) {
+                completedField = true;
+                completedRecord = true;
+            } else if (c == '\"') {
+                // last char of the array is '\"'
+                if (j == (chars.length-1)) {
+                    insideQuotes = false;
+                    completedField = true;
+                    completedRecord = true;
+                }
+
+                // escaped D quotes
+                else if (insideQuotes) {
+                    if (!previousCharEscapes) {
+                        // first escaping D
+                        if (chars[j+1] == '\"') {
+                            previousCharEscapes = true;
+                            studentField.append('\"');
+                        }
+                        // ending field D quote
+                        else {
+                            insideQuotes = false;
+                        }
+                    }
+                    // second escaping D quote
+                    else {
+                        previousCharEscapes = false;
+                    }
+
+                }
+                // begining field D quote
+                else {
+                    insideQuotes = true;
+
+                }
+            } else {
+                if (commas == (FIELDS-1) && j == (chars.length-1)) {
+                    completedField = true;
+                    completedRecord = true;
+                }
+                studentField.append(c);
+            }
+            
+            if (completedField) {
+                studentCsvRecord.add(studentField.toString());
+                studentField.setLength(0);
+                completedField = false;
+            }
+
+            if (completedRecord) {
+                completedRecord = false;
+                parseStudent(studentCsvRecord);
+                studentCsvRecord.clear();
+                commas = 0;
+            }
+    
         }
-
+        
         int lastID = 0;
         for (Student s : students) {
             int studentID = s.getId();
@@ -111,6 +181,20 @@ public class CsvStudentRepository implements StudentRepository {
         this.lastID = lastID;
 
         return true;
+    }
+
+    private void parseStudent(ArrayList<String> studentData) {
+        
+        
+        students.add(new Student(
+            Integer.parseInt(studentData.get(0)),
+            studentData.get(1),
+            Integer.parseInt(studentData.get(2)),
+            studentData.get(3),
+            Double.parseDouble(studentData.get(4)),
+            Boolean.parseBoolean(studentData.get(5))
+        ));
+        
     }
 
     // Getters

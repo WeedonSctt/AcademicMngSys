@@ -12,6 +12,7 @@ public class CsvRegistrationRepository implements RegistrationRepository {
     private ArrayList<Registration> registrations = new  ArrayList<>();
     private FileManager reader = new FileManager();
     private FileManager writer = new FileManager();
+    private static final int FIELDS = 3;
 
     @Override
     public void newRegistration(Registration r) {
@@ -71,23 +72,103 @@ public class CsvRegistrationRepository implements RegistrationRepository {
 
     @Override
     public boolean load() {
-        ArrayList<ArrayList<String>> registrationsData; 
+        String rawData;
         
         try {
-            registrationsData = reader.readFromFile("csv/registrations.csv");
+            rawData = reader.readFromFile("csv/registrations.csv");
         } catch (FileNotFoundException e) {
             return false;
         }
+        
+        char[] chars = rawData.toCharArray();
+        int commas = 0;
 
-        for (ArrayList<String> array : registrationsData) {
-            registrations.add(new Registration(
-                Integer.parseInt(array.get(0)),
-                Integer.parseInt(array.get(1)),
-                Double.parseDouble(array.get(2))
-            ));
+        boolean insideQuotes = false;
+        boolean completedField = false;
+        boolean completedRecord = false;
+        boolean previousCharEscapes = false;
+
+        ArrayList<String> registrationCsvRecord = new ArrayList<>();
+        StringBuilder registrationField = new StringBuilder();
+
+        for (int j = 0; j < chars.length; j++) {
+            
+            char c = chars[j];
+            
+            if (c == ',') {
+                if (!insideQuotes) {
+                    commas += 1;
+                    completedField = true;
+                } else {
+                    registrationField.append(',');
+                }
+            } else if (c == '\n' && commas == (FIELDS-1) && !insideQuotes) {
+                completedField = true;
+                completedRecord = true;
+            } else if (c == '\"') {
+                // last char of the array is '\"'
+                if (j == (chars.length-1)) {
+                    insideQuotes = false;
+                    completedField = true;
+                    completedRecord = true;
+                }
+
+                // escaped D quotes
+                else if (insideQuotes) {
+                    if (!previousCharEscapes) {
+                        // first escaping D
+                        if (chars[j+1] == '\"') {
+                            previousCharEscapes = true;
+                            registrationField.append('\"');
+                        }
+                        // ending field D quote
+                        else {
+                            insideQuotes = false;
+                        }
+                    }
+                    // second escaping D quote
+                    else {
+                        previousCharEscapes = false;
+                    }
+
+                }
+                // begining field D quote
+                else {
+                    insideQuotes = true;
+
+                }
+            } else {
+                if (commas == (FIELDS-1) && j == (chars.length-1)) {
+                    completedField = true;
+                    completedRecord = true;
+                }
+                registrationField.append(c);
+            }
+            
+            if (completedField) {
+                registrationCsvRecord.add(registrationField.toString());
+                registrationField.setLength(0);
+                completedField = false;
+            }
+
+            if (completedRecord) {
+                completedRecord = false;
+                parseRegistration(registrationCsvRecord);
+                registrationCsvRecord.clear();
+                commas = 0;
+            }
+    
         }
 
         return true;
+    }
+    
+    private void parseRegistration(ArrayList<String> registrationData) {
+        registrations.add(new Registration(
+            Integer.parseInt(registrationData.get(0)),
+            Integer.parseInt(registrationData.get(1)),
+            Double.parseDouble(registrationData.get(2))
+        ));
     }
 
     

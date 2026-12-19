@@ -1,7 +1,6 @@
 package org.institution.app.util;
 
 import java.util.Scanner;
-import java.util.ArrayList;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.File;
@@ -32,35 +31,24 @@ public class FileManager {
     }
 
 
-    public ArrayList<ArrayList<String>> readFromFile(String path) throws FileNotFoundException {
-        File f = new File("data/" + path);
-        Scanner reader = new Scanner(f);
-        ArrayList<ArrayList<String>> array = new ArrayList<>();
+    public String readFromFile(String path) throws FileNotFoundException {
+        File file = new File("data/" + path);
+        Scanner reader = new Scanner(file);
 
-        if (!f.exists()) {
+        if (!file.exists()) {
             reader.close();
             return null;
         }
 
+        StringBuilder string = new StringBuilder();
         while (reader.hasNextLine()) {
-            ArrayList<String> str = new ArrayList<>();
-            String s = reader.nextLine();
-
-            String string = "";
-            for (int i = 0; i < s.length(); i++) {
-                if (s.charAt(i) != ',') {
-                    string += s.charAt(i);
-                } else {
-                    str.add(string);
-                    string = "";
-                }
-            }
-            str.add(string);
-            array.add(str);
+            String line = reader.nextLine();
+            string.append(line);
+            if (reader.hasNextLine()) string.append('\n');
         }
 
         reader.close();
-        return array;
+        return string.toString();
 
     }
 

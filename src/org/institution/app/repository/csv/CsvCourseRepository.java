@@ -13,6 +13,7 @@ public class CsvCourseRepository implements CourseRepository {
     private int lastID;
     private FileManager reader = new FileManager();
     private FileManager writer = new FileManager();
+    private static final int FIELDS = 5;
 
     public CsvCourseRepository() {
         this.lastID = 0;
@@ -75,22 +76,92 @@ public class CsvCourseRepository implements CourseRepository {
 
     @Override
     public boolean load() {
-        ArrayList<ArrayList<String>> coursesData; 
+        String rawData;
         
         try {
-            coursesData = reader.readFromFile("csv/courses.csv");
+            rawData = reader.readFromFile("csv/courses.csv");
         } catch (FileNotFoundException e) {
             return false;
         }
+        
+        char[] chars = rawData.toCharArray();
+        int commas = 0;
 
-        for (ArrayList<String> array : coursesData) {
-            courses.add(new Course(
-                Integer.parseInt(array.get(0)),
-                array.get(1),
-                array.get(2),
-                Integer.parseInt(array.get(3)),
-                Integer.parseInt(array.get(4))
-            ));
+        boolean insideQuotes = false;
+        boolean completedField = false;
+        boolean completedRecord = false;
+        boolean previousCharEscapes = false;
+
+        ArrayList<String> courseCsvRecord = new ArrayList<>();
+        StringBuilder courseField = new StringBuilder();
+
+        for (int j = 0; j < chars.length; j++) {
+            
+            char c = chars[j];
+            
+            if (c == ',') {
+                if (!insideQuotes) {
+                    commas += 1;
+                    completedField = true;
+                } else {
+                    courseField.append(',');
+                }
+            } else if (c == '\n' && commas == (FIELDS-1) && !insideQuotes) {
+                completedField = true;
+                completedRecord = true;
+            } else if (c == '\"') {
+                // last char of the array is '\"'
+                if (j == (chars.length-1)) {
+                    insideQuotes = false;
+                    completedField = true;
+                    completedRecord = true;
+                }
+
+                // escaped D quotes
+                else if (insideQuotes) {
+                    if (!previousCharEscapes) {
+                        // first escaping D
+                        if (chars[j+1] == '\"') {
+                            previousCharEscapes = true;
+                            courseField.append('\"');
+                        }
+                        // ending field D quote
+                        else {
+                            insideQuotes = false;
+                        }
+                    }
+                    // second escaping D quote
+                    else {
+                        previousCharEscapes = false;
+                    }
+
+                }
+                // begining field D quote
+                else {
+                    insideQuotes = true;
+
+                }
+            } else {
+                if (commas == (FIELDS-1) && j == (chars.length-1)) {
+                    completedField = true;
+                    completedRecord = true;
+                }
+                courseField.append(c);
+            }
+            
+            if (completedField) {
+                courseCsvRecord.add(courseField.toString());
+                courseField.setLength(0);
+                completedField = false;
+            }
+
+            if (completedRecord) {
+                completedRecord = false;
+                parseCourse(courseCsvRecord);
+                courseCsvRecord.clear();
+                commas = 0;
+            }
+    
         }
 
         int lastID = 0;
@@ -105,6 +176,16 @@ public class CsvCourseRepository implements CourseRepository {
         this.lastID = lastID;
 
         return true;
+    }
+
+    private void parseCourse(ArrayList<String> courseData) {
+        courses.add(new Course(
+            Integer.parseInt(courseData.get(0)),
+            courseData.get(1),
+            courseData.get(2),
+            Integer.parseInt(courseData.get(3)),
+            Integer.parseInt(courseData.get(4))
+        ));
     }
 
 }
